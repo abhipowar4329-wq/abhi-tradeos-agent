@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ABHI TradeOS v5.0 — Live Visual Terminal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+<style>
+  body { background: #070b12; color: #e6edf3; font-family: system-ui, -apple-system, sans-serif; margin: 0; }
+  .panel { background: #0f1623; border: 1px solid #222f47; border-radius: 14px; }
+  .buy-box { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.5); }
+  .sell-box { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.5); }
+  .badge-buy { background: #10b981; color: #052e16; font-weight: 900; }
+  .badge-sell { background: #ef4444; color: #450a0a; font-weight: 900; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- TOP BAR -->
+<header class="sticky top-0 z-30 bg-[#0a101d]/95 backdrop-blur border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+  <div class="flex items-center gap-2.5">
+    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-700 text-[#070b12] font-black text-lg flex items-center justify-center">T</div>
+    <div>
+      <div class="text-sm font-black tracking-wide text-amber-400">ABHI TradeOS v5.0 • LIVE CANDLESTICK & NEWS TERMINAL</div>
+      <div id="lastUpdated" class="text-[11px] text-slate-400">लाईव्ह डेटा लोड होत आहे...</div>
+    </div>
+  </div>
+  <div class="flex items-center gap-2">
+    <span id="dirBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">● लोड होत आहे</span>
+    <button onclick="loadData()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-[#070b12] text-xs font-black">↻ रिफ्रेश</button>
+  </div>
+</header>
+
+<!-- MAIN TERMINAL -->
+<main class="flex-1 p-3 max-w-[1650px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+  <!-- LEFT 8 COLS: TRADINGVIEW CHART + US-INDIA BRIDGE + NEWS -->
+  <section class="lg:col-span-8 flex flex-col gap-3">
+    <div class="panel p-2.5 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="text-xs font-extrabold text-amber-300" id="activeChartLabel">🪙 Gold (XAU/USD) — Live Momentum</div>
+        <div class="flex flex-wrap gap-1 text-[11px] font-bold">
+          <button onclick="setChart('OANDA:XAUUSD', '🪙 Gold (XAU/USD)')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40">Gold</button>
+          <button onclick="setChart('OANDA:XAGUSD', '🥈 Silver')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Silver</button>
+          <button onclick="setChart('TVC:DXY', '💵 DXY')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">DXY</button>
+          <button onclick="setChart('FX:EURUSD', '🇪🇺 EUR/USD')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">EUR/USD</button>
+          <button onclick="setChart('FX_IDC:USDINR', '₹ USD/INR')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">USD/INR</button>
+          <button onclick="setChart('NSE:NIFTY', '🇮🇳 NIFTY 50')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">NIFTY</button>
+          <button onclick="setChart('NASDAQ:NDX', '🇺🇸 NASDAQ 100')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">NASDAQ</button>
+        </div>
+      </div>
+      <div id="tv_chart_container" class="w-full h-[460px] lg:h-[540px] rounded-xl overflow-hidden border border-slate-800"></div>
+    </div>
+
+    <!-- US 11 PM -> INDIA 9:15 AM BRIDGE -->
+    <div class="panel p-3 grid grid-cols-3 gap-2 text-center">
+      <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+        <div class="text-[10px] text-slate-400">🇺🇸 US NASDAQ (11 PM)</div>
+        <div id="usVal" class="text-sm font-black text-emerald-400 mt-0.5">—</div>
+      </div>
+      <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+        <div class="text-[10px] text-slate-400">💵 DXY (Dollar)</div>
+        <div id="dxyVal" class="text-sm font-black text-amber-300 mt-0.5">—</div>
+      </div>
+      <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+        <div class="text-[10px] text-slate-400">🇮🇳 NIFTY अंदाजित ओपनिंग</div>
+        <div id="niftyGapVal" class="text-sm font-black text-emerald-400 mt-0.5">—</div>
+      </div>
+    </div>
+
+    <!-- LIVE GLOBAL & INDIA NEWS FEED -->
+    <div class="panel p-3 space-y-2">
+      <div class="text-xs font-extrabold text-amber-400">📰 लाईव्ह बातम्या व मार्केट इम्पॅक्ट (CNBC • Reuters • Bloomberg • LiveMint • BBC)</div>
+      <div id="newsFeed" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[280px] overflow-y-auto pr-1"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT 4 COLS: SIGNALS (RED / GREEN) -->
+  <section class="lg:col-span-4 flex flex-col gap-3">
+    <div class="panel p-3 space-y-2">
+      <div class="flex justify-between text-xs font-extrabold">
+        <span class="text-emerald-400" id="bullLbl">▲ बुलिश: —%</span>
+        <span class="text-rose-400" id="bearLbl">▼ बेअरीश: —%</span>
+      </div>
+      <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden flex">
+        <div id="bullBar" class="h-full bg-emerald-500 transition-all duration-500" style="width:50%"></div>
+        <div id="bearBar" class="h-full bg-rose-500 transition-all duration-500" style="width:50%"></div>
+      </div>
+    </div>
+
+    <div class="panel p-3 space-y-2">
+      <div class="text-xs font-extrabold text-amber-400">🌍 ग्लोबल + गोल्ड + फॉरेक्स सिग्नल्स</div>
+      <div id="globalCards" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
+    </div>
+
+    <div class="panel p-3 space-y-2">
+      <div class="text-xs font-extrabold text-emerald-400">🟢 हिरवा सिग्नल — TOP BUY (LONG)</div>
+      <div id="buyCards" class="space-y-2"></div>
+    </div>
+
+    <div class="panel p-3 space-y-2">
+      <div class="text-xs font-extrabold text-rose-400">🔴 लाल सिग्नल — TOP SELL (SHORT)</div>
+      <div id="sellCards" class="space-y-2"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const TV_MAP = {
+  "GC=F": "OANDA:XAUUSD", "SI=F": "OANDA:XAGUSD", "CL=F": "TVC:USOIL",
+  "DX-Y.NYB": "TVC:DXY", "EURUSD=X": "FX:EURUSD", "INR=X": "FX_IDC:USDINR",
+  "^IXIC": "NASDAQ:NDX", "^NSEI": "NSE:NIFTY"
+};
+
+function setChart(sym, label) {
+  document.getElementById('activeChartLabel').textContent = label + ' — Live Momentum';
+  document.getElementById('tv_chart_container').innerHTML = '';
+  new TradingView.widget({
+    autosize: true, symbol: sym, interval: "15", timezone: "Asia/Kolkata",
+    theme: "dark", style: "1", locale: "en", enable_publishing: false,
+    allow_symbol_change: true, container_id: "tv_chart_container"
+  });
+}
+
+function renderCard(item, isBull) {
+  const boxCls = isBull ? 'buy-box' : 'sell-box';
+  const txtCls = isBull ? 'text-emerald-400' : 'text-rose-400';
+  const badgeCls = isBull ? 'badge-buy' : 'badge-sell';
+  const badgeTxt = isBull ? 'BUY ▲' : 'SELL ▼';
+  const tvSym = TV_MAP[item.ticker] || ('NSE:' + item.name);
+  return `
+    <div onclick="setChart('${tvSym}', '${item.name}')" class="${boxCls} p-2.5 rounded-xl cursor-pointer hover:brightness-110 transition text-xs space-y-1">
+      <div class="flex justify-between items-center font-extrabold">
+        <span class="text-white flex items-center gap-1.5">${item.name} <span class="${badgeCls} px-1.5 py-0.5 rounded text-[9px]">${badgeTxt}</span></span>
+        <span class="${txtCls}">${item.price} (${item.chg > 0 ? '+' : ''}${item.chg}%)</span>
+      </div>
+      <div class="text-[10px] text-slate-200">OB: <b>${item.ob}</b> | Tgt (÷2.6): <b class="text-amber-300">${item.target}</b></div>
+      <div class="text-[10px] text-slate-300">${item.structure} | ${item.fvg}</div>
+      <div class="text-[10px] text-slate-400">Pin: ${item.pin} ${item.sl ? '| SL: ' + item.sl : ''}</div>
+    </div>
+  `;
+}
+
+async function loadData() {
+  try {
+    const res = await fetch('./live_data.json?t=' + Date.now());
+    if (!res.ok) throw new Error('no json');
+    const data = await res.json();
+
+    document.getElementById('lastUpdated').textContent = 'अपडेट वेळ: ' + data.updated_ist;
+    document.getElementById('dirBadge').textContent = data.sentiment.direction;
+    document.getElementById('bullLbl').textContent = `▲ बुलिश: ${data.sentiment.bull_pct}%`;
+    document.getElementById('bearLbl').textContent = `▼ बेअरीश: ${data.sentiment.bear_pct}%`;
+    document.getElementById('bullBar').style.width = data.sentiment.bull_pct + '%';
+    document.getElementById('bearBar').style.width = data.sentiment.bear_pct + '%';
+
+    document.getElementById('usVal').textContent = `${data.us_india_bridge.us_nasdaq_chg >= 0 ? '+' : ''}${data.us_india_bridge.us_nasdaq_chg}%`;
+    document.getElementById('dxyVal').textContent = `${data.us_india_bridge.dxy_chg >= 0 ? '+' : ''}${data.us_india_bridge.dxy_chg}%`;
+    document.getElementById('niftyGapVal').textContent = `${data.us_india_bridge.est_nifty_gap_pct >= 0 ? '+' : ''}${data.us_india_bridge.est_nifty_gap_pct}% (${data.us_india_bridge.label})`;
+
+    document.getElementById('globalCards').innerHTML = data.global.map(g => renderCard(g, g.bias === 'bullish')).join('');
+    document.getElementById('buyCards').innerHTML = data.top_buy.slice(0, 3).map(s => renderCard(s, true)).join('');
+    document.getElementById('sellCards').innerHTML = data.top_sell.slice(0, 3).map(s => renderCard(s, false)).join('');
+
+    const newsEl = document.getElementById('newsFeed');
+    newsEl.innerHTML = (data.live_news || []).map(n => {
+      const b = n.impact === 'bullish' ? 'border-emerald-500/40 bg-emerald-950/20' : (n.impact === 'bearish' ? 'border-rose-500/40 bg-rose-950/20' : 'border-slate-700 bg-slate-900/50');
+      return `<a href="${n.link}" target="_blank" class="p-2.5 rounded-xl border ${b} hover:brightness-110 transition block">
+        <div class="flex justify-between text-[10px] font-bold mb-1">
+          <span class="text-amber-300">${n.source}</span>
+          <span>${n.impact_label}</span>
+        </div>
+        <div class="text-xs text-slate-100 leading-snug">${n.title}</div>
+      </a>`;
+    }).join('') || '<div class="text-xs text-slate-400">बातम्या लोड होत आहेत...</div>';
+  } catch (e) {
+    document.getElementById('lastUpdated').textContent = 'कृपया आधी Actions मधून Run workflow करा (live_data.json तयार होईल).';
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setChart('OANDA:XAUUSD', '🪙 Gold (XAU/USD)');
+  loadData();
+  setInterval(loadData, 60000);
+});
+</script>
+</body>
+</html>
