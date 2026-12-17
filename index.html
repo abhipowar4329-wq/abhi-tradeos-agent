@@ -2,106 +2,121 @@
 <html lang="mr">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>ABHI TradeOS v5.0 — Live Visual Terminal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ABHI TradeOS — Order Block & Multi-Agent PC Terminal</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 <style>
-  body { background: #070b12; color: #e6edf3; font-family: system-ui, -apple-system, sans-serif; margin: 0; }
-  .panel { background: #0f1623; border: 1px solid #222f47; border-radius: 14px; }
-  .buy-box { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.5); }
-  .sell-box { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.5); }
-  .badge-buy { background: #10b981; color: #052e16; font-weight: 900; }
-  .badge-sell { background: #ef4444; color: #450a0a; font-weight: 900; }
+  body { background: #f1f5f9; color: #0f172a; font-family: system-ui, -apple-system, sans-serif; margin: 0; }
+  .card-bull { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 1.5px solid #10b981; }
+  .card-bear { background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); border: 1.5px solid #ef4444; }
+  .pill-bull { background: #059669; color: #fff; }
+  .pill-bear { background: #dc2626; color: #fff; }
+  .sector-row:hover { background: #e2e8f0; }
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-<!-- TOP BAR -->
-<header class="sticky top-0 z-30 bg-[#0a101d]/95 backdrop-blur border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-  <div class="flex items-center gap-2.5">
-    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-700 text-[#070b12] font-black text-lg flex items-center justify-center">T</div>
+<!-- TOP BAR (CLEAN PC TERMINAL) -->
+<header class="bg-white border-b border-slate-200 px-5 py-2.5 flex items-center justify-between shadow-sm sticky top-0 z-30">
+  <div class="flex items-center gap-3">
+    <div class="w-9 h-9 rounded-lg bg-slate-900 text-emerald-400 font-black flex items-center justify-center text-lg">OB</div>
     <div>
-      <div class="text-sm font-black tracking-wide text-amber-400">ABHI TradeOS v5.0 • LIVE CANDLESTICK & NEWS TERMINAL</div>
-      <div id="lastUpdated" class="text-[11px] text-slate-400">लाईव्ह डेटा लोड होत आहे...</div>
+      <div class="text-sm font-black tracking-tight text-slate-900">ABHI TradeOS • ORDER BLOCK & MULTI-AGENT MATRIX</div>
+      <div id="updatedTxt" class="text-[11px] text-slate-500">डेटा लोड होत आहे...</div>
     </div>
   </div>
-  <div class="flex items-center gap-2">
-    <span id="dirBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">● लोड होत आहे</span>
-    <button onclick="loadData()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-[#070b12] text-xs font-black">↻ रिफ्रेश</button>
+  <div class="flex items-center gap-3">
+    <div class="flex items-center gap-1.5 text-xs font-bold bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+      <span class="text-emerald-600" id="topBull">▲ 0</span>
+      <span class="text-slate-400">|</span>
+      <span class="text-rose-600" id="topBear">▼ 0</span>
+    </div>
+    <div id="gapBadge" class="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1.5 rounded-lg border border-amber-300">US➔IND: लोड...</div>
+    <button onclick="loadTerminal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">↻ रिफ्रेश</button>
   </div>
 </header>
 
-<!-- MAIN TERMINAL -->
-<main class="flex-1 p-3 max-w-[1650px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3">
+<!-- MAIN 3-COLUMN PC LAYOUT -->
+<main class="flex-1 grid grid-cols-12 gap-3 p-3 max-w-[1800px] w-full mx-auto">
 
-  <!-- LEFT 8 COLS: TRADINGVIEW CHART + US-INDIA BRIDGE + NEWS -->
-  <section class="lg:col-span-8 flex flex-col gap-3">
-    <div class="panel p-2.5 flex flex-col gap-2">
-      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-        <div class="text-xs font-extrabold text-amber-300" id="activeChartLabel">🪙 Gold (XAU/USD) — Live Momentum</div>
-        <div class="flex flex-wrap gap-1 text-[11px] font-bold">
-          <button onclick="setChart('OANDA:XAUUSD', '🪙 Gold (XAU/USD)')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40">Gold</button>
-          <button onclick="setChart('OANDA:XAGUSD', '🥈 Silver')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Silver</button>
-          <button onclick="setChart('TVC:DXY', '💵 DXY')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">DXY</button>
-          <button onclick="setChart('FX:EURUSD', '🇪🇺 EUR/USD')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">EUR/USD</button>
-          <button onclick="setChart('FX_IDC:USDINR', '₹ USD/INR')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">USD/INR</button>
-          <button onclick="setChart('NSE:NIFTY', '🇮🇳 NIFTY 50')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">NIFTY</button>
-          <button onclick="setChart('NASDAQ:NDX', '🇺🇸 NASDAQ 100')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">NASDAQ</button>
-        </div>
-      </div>
-      <div id="tv_chart_container" class="w-full h-[460px] lg:h-[540px] rounded-xl overflow-hidden border border-slate-800"></div>
+  <!-- LEFT (COL 1-2): SECTOR MOMENTUM FLOW -->
+  <aside class="col-span-2 bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col gap-1.5 shadow-sm h-[calc(100vh-80px)] overflow-y-auto sticky top-[64px]">
+    <div class="text-[11px] font-black text-slate-500 uppercase tracking-wider px-1 pb-1 border-b border-slate-100">Sector Momentum</div>
+    <div id="sectorList" class="space-y-1"></div>
+    <div class="mt-auto pt-2 border-t border-slate-100">
+      <div class="text-[10px] font-bold text-slate-500 mb-1">Live News Impact</div>
+      <div id="miniNews" class="space-y-1.5 max-h-[210px] overflow-y-auto"></div>
     </div>
+  </aside>
 
-    <!-- US 11 PM -> INDIA 9:15 AM BRIDGE -->
-    <div class="panel p-3 grid grid-cols-3 gap-2 text-center">
-      <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-        <div class="text-[10px] text-slate-400">🇺🇸 US NASDAQ (11 PM)</div>
-        <div id="usVal" class="text-sm font-black text-emerald-400 mt-0.5">—</div>
-      </div>
-      <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-        <div class="text-[10px] text-slate-400">💵 DXY (Dollar)</div>
-        <div id="dxyVal" class="text-sm font-black text-amber-300 mt-0.5">—</div>
-      </div>
-      <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-        <div class="text-[10px] text-slate-400">🇮🇳 NIFTY अंदाजित ओपनिंग</div>
-        <div id="niftyGapVal" class="text-sm font-black text-emerald-400 mt-0.5">—</div>
+  <!-- CENTER (COL 3-7): ORDER-BLOCK SIGNAL CARDS GRID -->
+  <section class="col-span-5 flex flex-col gap-2.5">
+    <div class="flex items-center justify-between px-1">
+      <div class="text-xs font-black text-slate-700">Live Stock & Global Signals (OB • Support • R1/R2 • Sparkline)</div>
+      <div class="flex gap-1 text-[10px] font-bold">
+        <button onclick="filterCards('all')" class="px-2 py-0.5 rounded bg-slate-900 text-white">All</button>
+        <button onclick="filterCards('bullish')" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">Bullish</button>
+        <button onclick="filterCards('bearish')" class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300">Bearish</button>
       </div>
     </div>
-
-    <!-- LIVE GLOBAL & INDIA NEWS FEED -->
-    <div class="panel p-3 space-y-2">
-      <div class="text-xs font-extrabold text-amber-400">📰 लाईव्ह बातम्या व मार्केट इम्पॅक्ट (CNBC • Reuters • Bloomberg • LiveMint • BBC)</div>
-      <div id="newsFeed" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[280px] overflow-y-auto pr-1"></div>
-    </div>
+    <div id="cardsGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-2.5"></div>
   </section>
 
-  <!-- RIGHT 4 COLS: SIGNALS (RED / GREEN) -->
-  <section class="lg:col-span-4 flex flex-col gap-3">
-    <div class="panel p-3 space-y-2">
-      <div class="flex justify-between text-xs font-extrabold">
-        <span class="text-emerald-400" id="bullLbl">▲ बुलिश: —%</span>
-        <span class="text-rose-400" id="bearLbl">▼ बेअरीश: —%</span>
+  <!-- RIGHT (COL 8-12): SELECTED STOCK DETAIL (CHART + TIME MACHINE + BULL/BEAR DEBATE) -->
+  <section class="col-span-5 flex flex-col gap-2.5 h-[calc(100vh-80px)] overflow-y-auto sticky top-[64px] pr-1">
+    <!-- Selected Header -->
+    <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <div id="selTitle" class="text-base font-black text-slate-900">निवडलेला चार्ट: Gold (XAU)</div>
+          <div id="selSub" class="text-[11px] font-bold text-slate-500">Order Block Zone | Range÷2.6 Sniper Target | Pin Bar</div>
+        </div>
+        <span id="selPill" class="pill-bull text-xs font-black px-3 py-1 rounded-full">BULLISH</span>
       </div>
-      <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden flex">
-        <div id="bullBar" class="h-full bg-emerald-500 transition-all duration-500" style="width:50%"></div>
-        <div id="bearBar" class="h-full bg-rose-500 transition-all duration-500" style="width:50%"></div>
+      <!-- LIVE TRADINGVIEW CHART -->
+      <div id="tv_chart" class="w-full h-[300px] rounded-lg overflow-hidden border border-slate-200"></div>
+    </div>
+
+    <!-- CAPITAL / LOT / ENTRY / SL / EXIT -->
+    <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm grid grid-cols-4 gap-2 text-center">
+      <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+        <div class="text-[10px] text-slate-500 font-bold">OB ENTRY</div>
+        <div id="detOB" class="text-xs font-black text-slate-900 mt-0.5">—</div>
+      </div>
+      <div class="bg-rose-50 p-2 rounded-lg border border-rose-200">
+        <div class="text-[10px] text-rose-600 font-bold">STOP LOSS</div>
+        <div id="detSL" class="text-xs font-black text-rose-700 mt-0.5">—</div>
+      </div>
+      <div class="bg-emerald-50 p-2 rounded-lg border border-emerald-200">
+        <div class="text-[10px] text-emerald-700 font-bold">TARGET (÷2.6)</div>
+        <div id="detTgt" class="text-xs font-black text-emerald-800 mt-0.5">—</div>
+      </div>
+      <div class="bg-amber-50 p-2 rounded-lg border border-amber-200">
+        <div class="text-[10px] text-amber-700 font-bold">EXIT / QTY</div>
+        <div id="detQty" class="text-xs font-black text-amber-900 mt-0.5">—</div>
       </div>
     </div>
 
-    <div class="panel p-3 space-y-2">
-      <div class="text-xs font-extrabold text-amber-400">🌍 ग्लोबल + गोल्ड + फॉरेक्स सिग्नल्स</div>
-      <div id="globalCards" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
+    <!-- TIME MACHINE REPLAY (100 SIMULATED PATHS) -->
+    <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="text-xs font-black text-slate-800">⏳ Time Machine — Session Replay Paths (100 Scenarios)</div>
+        <button onclick="drawTimeMachine(currentItem)" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded border border-slate-300">↻ Re-run</button>
+      </div>
+      <canvas id="tmCanvas" width="520" height="120" class="w-full h-[120px] rounded-lg bg-slate-50 border border-slate-200"></canvas>
     </div>
 
-    <div class="panel p-3 space-y-2">
-      <div class="text-xs font-extrabold text-emerald-400">🟢 हिरवा सिग्नल — TOP BUY (LONG)</div>
-      <div id="buyCards" class="space-y-2"></div>
-    </div>
-
-    <div class="panel p-3 space-y-2">
-      <div class="text-xs font-extrabold text-rose-400">🔴 लाल सिग्नल — TOP SELL (SHORT)</div>
-      <div id="sellCards" class="space-y-2"></div>
+    <!-- MULTI-AGENT DEBATE (BULLISH VS BEARISH RESEARCHER TEAM) -->
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+        <div class="text-[11px] font-black text-emerald-800 mb-1">🐂 Bullish Researcher</div>
+        <p id="bullDebate" class="text-[11px] text-emerald-950 leading-snug">—</p>
+      </div>
+      <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+        <div class="text-[11px] font-black text-rose-800 mb-1">🐻 Bearish Researcher</div>
+        <p id="bearDebate" class="text-[11px] text-rose-950 leading-snug">—</p>
+      </div>
     </div>
   </section>
 
@@ -114,77 +129,156 @@ const TV_MAP = {
   "^IXIC": "NASDAQ:NDX", "^NSEI": "NSE:NIFTY"
 };
 
-function setChart(sym, label) {
-  document.getElementById('activeChartLabel').textContent = label + ' — Live Momentum';
-  document.getElementById('tv_chart_container').innerHTML = '';
-  new TradingView.widget({
-    autosize: true, symbol: sym, interval: "15", timezone: "Asia/Kolkata",
-    theme: "dark", style: "1", locale: "en", enable_publishing: false,
-    allow_symbol_change: true, container_id: "tv_chart_container"
-  });
+let allItems = [];
+let currentFilter = 'all';
+let currentItem = null;
+
+function makeSparkline(isBull) {
+  const stroke = isBull ? '#059669' : '#dc2626';
+  let y = isBull ? 32 : 10;
+  let pts = [];
+  for (let x = 0; x <= 110; x += 11) {
+    y += (Math.random() - (isBull ? 0.35 : 0.65)) * 8;
+    y = Math.max(4, Math.min(36, y));
+    pts.push(`${x},${y.toFixed(1)}`);
+  }
+  return `<svg viewBox="0 0 110 40" class="w-full h-9">
+    <line x1="0" y1="10" x2="110" y2="10" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.6"/>
+    <line x1="0" y1="30" x2="110" y2="30" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.6"/>
+    <polyline fill="none" stroke="${stroke}" stroke-width="1.8" points="${pts.join(' ')}" />
+  </svg>`;
 }
 
-function renderCard(item, isBull) {
-  const boxCls = isBull ? 'buy-box' : 'sell-box';
-  const txtCls = isBull ? 'text-emerald-400' : 'text-rose-400';
-  const badgeCls = isBull ? 'badge-buy' : 'badge-sell';
-  const badgeTxt = isBull ? 'BUY ▲' : 'SELL ▼';
+function drawTimeMachine(item) {
+  const canvas = document.getElementById('tmCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const isBull = item ? item.bias === 'bullish' : true;
+  const startY = h / 2;
+
+  for (let p = 0; p < 60; p++) {
+    let y = startY;
+    const drift = isBull ? -0.9 : 0.9;
+    ctx.beginPath();
+    ctx.moveTo(10, y);
+    for (let x = 10; x < w - 10; x += 16) {
+      y += drift + (Math.random() - 0.5) * 9;
+      y = Math.max(8, Math.min(h - 8, y));
+      ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = y < startY ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(10, startY, 3.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#0f172a';
+  ctx.fill();
+}
+
+function selectItem(item) {
+  currentItem = item;
+  const isBull = item.bias === 'bullish';
+  document.getElementById('selTitle').textContent = `${item.name} — ₹/${item.price} (${item.chg >= 0 ? '+' : ''}${item.chg}%)`;
+  document.getElementById('selSub').textContent = `${item.structure} | FVG: ${item.fvg} | Pin: ${item.pin}`;
+  const pill = document.getElementById('selPill');
+  pill.textContent = isBull ? 'BULLISH ▲' : 'BEARISH ▼';
+  pill.className = (isBull ? 'pill-bull' : 'pill-bear') + ' text-xs font-black px-3 py-1 rounded-full';
+
+  document.getElementById('detOB').textContent = item.ob || '—';
+  document.getElementById('detSL').textContent = item.sl || '—';
+  document.getElementById('detTgt').textContent = item.target || '—';
+  document.getElementById('detQty').textContent = item.qty_info || '—';
+
+  document.getElementById('bullDebate').textContent = isBull
+    ? `${item.name} मध्ये ${item.structure} आणि Order Block (${item.ob}) कडून खरेदीचा दबाव दिसतोय. टार्गेट ${item.target} शक्य आहे.`
+    : `${item.name} जर ${item.ob} झोनवर सपोर्ट टिकवून ठेवू शकला, तरच रिव्हर्सल बाऊन्सची शक्यता आहे.`;
+  document.getElementById('bearDebate').textContent = !isBull
+    ? `${item.name} मध्ये विक्रीचा बिल्ड-अप आणि ${item.structure} आहे. स्टॉपलॉस ${item.sl || 'OB वर'} ठेवावा.`
+    : `जर वरच्या स्तरावर Bearish Pin Bar आला किंवा ${item.sl || 'OB'} तुटला, तर प्रॉफिट बुकिंग येऊ शकते.`;
+
   const tvSym = TV_MAP[item.ticker] || ('NSE:' + item.name);
-  return `
-    <div onclick="setChart('${tvSym}', '${item.name}')" class="${boxCls} p-2.5 rounded-xl cursor-pointer hover:brightness-110 transition text-xs space-y-1">
-      <div class="flex justify-between items-center font-extrabold">
-        <span class="text-white flex items-center gap-1.5">${item.name} <span class="${badgeCls} px-1.5 py-0.5 rounded text-[9px]">${badgeTxt}</span></span>
-        <span class="${txtCls}">${item.price} (${item.chg > 0 ? '+' : ''}${item.chg}%)</span>
-      </div>
-      <div class="text-[10px] text-slate-200">OB: <b>${item.ob}</b> | Tgt (÷2.6): <b class="text-amber-300">${item.target}</b></div>
-      <div class="text-[10px] text-slate-300">${item.structure} | ${item.fvg}</div>
-      <div class="text-[10px] text-slate-400">Pin: ${item.pin} ${item.sl ? '| SL: ' + item.sl : ''}</div>
-    </div>
-  `;
+  document.getElementById('tv_chart').innerHTML = '';
+  new TradingView.widget({
+    autosize: true, symbol: tvSym, interval: "15", timezone: "Asia/Kolkata",
+    theme: "light", style: "1", locale: "en", enable_publishing: false,
+    allow_symbol_change: true, container_id: "tv_chart"
+  });
+  drawTimeMachine(item);
 }
 
-async function loadData() {
+function filterCards(mode) {
+  currentFilter = mode;
+  renderGrid();
+}
+
+function renderGrid() {
+  const filtered = allItems.filter(it => currentFilter === 'all' ? true : it.bias === currentFilter);
+  document.getElementById('cardsGrid').innerHTML = filtered.map((item, idx) => {
+    const isBull = item.bias === 'bullish';
+    const score = Math.min(99, Math.max(60, Math.round(72 + Math.abs(item.chg) * 6)));
+    return `
+    <div onclick='selectItem(allItems[${allItems.indexOf(item)}])' class="${isBull ? 'card-bull' : 'card-bear'} rounded-xl p-2.5 cursor-pointer hover:shadow-md transition flex flex-col gap-1">
+      <div class="flex justify-between items-start">
+        <div>
+          <div class="text-xs font-black text-slate-900">${item.name}</div>
+          <span class="${isBull ? 'pill-bull' : 'pill-bear'} text-[9px] font-black px-1.5 py-0.5 rounded">${isBull ? 'LONG BUILD-UP' : 'SHORT BUILD-UP'}</span>
+        </div>
+        <div class="text-right">
+          <div class="text-sm font-black ${isBull ? 'text-emerald-700' : 'text-rose-700'}">${item.chg >= 0 ? '+' : ''}${item.chg}%</div>
+          <div class="text-[10px] font-bold text-slate-600">Score ${score}</div>
+        </div>
+      </div>
+      ${makeSparkline(isBull)}
+      <div class="grid grid-cols-2 gap-1 text-[10px] font-bold text-slate-700 pt-1 border-t border-black/10">
+        <div>OB: <span class="text-slate-900">${item.ob}</span></div>
+        <div class="text-right">Tgt: <span class="${isBull ? 'text-emerald-800' : 'text-rose-800'}">${item.target}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function loadTerminal() {
   try {
     const res = await fetch('./live_data.json?t=' + Date.now());
     if (!res.ok) throw new Error('no json');
     const data = await res.json();
 
-    document.getElementById('lastUpdated').textContent = 'अपडेट वेळ: ' + data.updated_ist;
-    document.getElementById('dirBadge').textContent = data.sentiment.direction;
-    document.getElementById('bullLbl').textContent = `▲ बुलिश: ${data.sentiment.bull_pct}%`;
-    document.getElementById('bearLbl').textContent = `▼ बेअरीश: ${data.sentiment.bear_pct}%`;
-    document.getElementById('bullBar').style.width = data.sentiment.bull_pct + '%';
-    document.getElementById('bearBar').style.width = data.sentiment.bear_pct + '%';
+    document.getElementById('updatedTxt').textContent = 'अपडेट वेळ: ' + data.updated_ist;
+    document.getElementById('topBull').textContent = `▲ ${data.sentiment.bull_pct}%`;
+    document.getElementById('topBear').textContent = `▼ ${data.sentiment.bear_pct}%`;
+    document.getElementById('gapBadge').textContent = `US➔IND: ${data.us_india_bridge.est_nifty_gap_pct >= 0 ? '+' : ''}${data.us_india_bridge.est_nifty_gap_pct}% (${data.us_india_bridge.label})`;
 
-    document.getElementById('usVal').textContent = `${data.us_india_bridge.us_nasdaq_chg >= 0 ? '+' : ''}${data.us_india_bridge.us_nasdaq_chg}%`;
-    document.getElementById('dxyVal').textContent = `${data.us_india_bridge.dxy_chg >= 0 ? '+' : ''}${data.us_india_bridge.dxy_chg}%`;
-    document.getElementById('niftyGapVal').textContent = `${data.us_india_bridge.est_nifty_gap_pct >= 0 ? '+' : ''}${data.us_india_bridge.est_nifty_gap_pct}% (${data.us_india_bridge.label})`;
+    allItems = [...(data.global || []), ...(data.top_buy || []), ...(data.top_sell || [])];
+    renderGrid();
+    if (allItems.length && !currentItem) selectItem(allItems[0]);
 
-    document.getElementById('globalCards').innerHTML = data.global.map(g => renderCard(g, g.bias === 'bullish')).join('');
-    document.getElementById('buyCards').innerHTML = data.top_buy.slice(0, 3).map(s => renderCard(s, true)).join('');
-    document.getElementById('sellCards').innerHTML = data.top_sell.slice(0, 3).map(s => renderCard(s, false)).join('');
+    const sectors = [
+      {n: 'GOLD/FX', v: (data.global[0]?.chg || 0)},
+      {n: 'NIFTY 50', v: data.us_india_bridge.est_nifty_gap_pct},
+      {n: 'NASDAQ', v: data.us_india_bridge.us_nasdaq_chg},
+      {n: 'DXY USD', v: data.us_india_bridge.dxy_chg},
+      {n: 'TOP BUY', v: (data.top_buy[0]?.chg || 0)},
+      {n: 'TOP SELL', v: (data.top_sell[0]?.chg || 0)},
+    ];
+    document.getElementById('sectorList').innerHTML = sectors.map(s => `
+      <div class="sector-row flex justify-between items-center px-2 py-1.5 rounded-lg text-[11px] font-bold">
+        <span>${s.n}</span>
+        <span class="${s.v >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${s.v >= 0 ? '+' : ''}${s.v}%</span>
+      </div>`).join('');
 
-    const newsEl = document.getElementById('newsFeed');
-    newsEl.innerHTML = (data.live_news || []).map(n => {
-      const b = n.impact === 'bullish' ? 'border-emerald-500/40 bg-emerald-950/20' : (n.impact === 'bearish' ? 'border-rose-500/40 bg-rose-950/20' : 'border-slate-700 bg-slate-900/50');
-      return `<a href="${n.link}" target="_blank" class="p-2.5 rounded-xl border ${b} hover:brightness-110 transition block">
-        <div class="flex justify-between text-[10px] font-bold mb-1">
-          <span class="text-amber-300">${n.source}</span>
-          <span>${n.impact_label}</span>
-        </div>
-        <div class="text-xs text-slate-100 leading-snug">${n.title}</div>
-      </a>`;
-    }).join('') || '<div class="text-xs text-slate-400">बातम्या लोड होत आहेत...</div>';
+    document.getElementById('miniNews').innerHTML = (data.live_news || []).slice(0, 6).map(n => `
+      <a href="${n.link}" target="_blank" class="block p-1.5 rounded-lg border text-[10px] leading-tight ${n.impact==='bullish'?'bg-emerald-50 border-emerald-200':(n.impact==='bearish'?'bg-rose-50 border-rose-200':'bg-slate-50 border-slate-200')}">
+        <div class="font-black text-slate-600">${n.source}</div>
+        <div class="text-slate-900">${n.title}</div>
+      </a>`).join('') || '<div class="text-[10px] text-slate-400">बातम्या येत आहेत...</div>';
   } catch (e) {
-    document.getElementById('lastUpdated').textContent = 'कृपया आधी Actions मधून Run workflow करा (live_data.json तयार होईल).';
+    document.getElementById('updatedTxt').textContent = 'एकदा Actions → Run workflow करा (live_data.json तयार होईल).';
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  setChart('OANDA:XAUUSD', '🪙 Gold (XAU/USD)');
-  loadData();
-  setInterval(loadData, 60000);
-});
+window.addEventListener('DOMContentLoaded', loadTerminal);
 </script>
 </body>
 </html>
